@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>BMI Calculator</title>
+<style>
+  * { box-sizing: border-box; }
+  :root {
+    --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    --card-bg: #fff;
+    --heading: #333;
+    --subtitle: #888;
+    --label: #555;
+    --segment-bg: #f0f0f5;
+    --segment-text: #666;
+    --segment-active-bg: #fff;
+    --segment-active-text: #667eea;
+    --input-border: #e5e5ec;
+    --input-bg: #fff;
+    --input-text: #333;
+    --shadow: 0 20px 60px rgba(0,0,0,0.2);
+    --segment-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    --underweight-bg: #e3f2fd; --underweight-fg: #1976d2;
+    --normal-bg: #e8f5e9;      --normal-fg: #2e7d32;
+    --overweight-bg: #fff3e0;  --overweight-fg: #ef6c00;
+    --obese-bg: #ffebee;       --obese-fg: #c62828;
+  }
+  body.dark {
+    --bg-gradient: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    --card-bg: #1f1f2e;
+    --heading: #f0f0f5;
+    --subtitle: #9090a0;
+    --label: #b8b8c8;
+    --segment-bg: #2a2a3a;
+    --segment-text: #9090a0;
+    --segment-active-bg: #3a3a52;
+    --segment-active-text: #a4b3ff;
+    --input-border: #3a3a52;
+    --input-bg: #2a2a3a;
+    --input-text: #f0f0f5;
+    --shadow: 0 20px 60px rgba(0,0,0,0.5);
+    --segment-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    --underweight-bg: #1a2f4a; --underweight-fg: #6ab0ff;
+    --normal-bg: #1f3a23;      --normal-fg: #7dd97f;
+    --overweight-bg: #4a3520;  --overweight-fg: #ffb060;
+    --obese-bg: #4a2024;       --obese-fg: #ff7080;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg-gradient);
+    min-height: 100vh;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    transition: background 0.3s;
+  }
+  .card {
+    background: var(--card-bg);
+    border-radius: 16px;
+    padding: 40px;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: var(--shadow);
+    position: relative;
+    transition: background 0.3s, box-shadow 0.3s;
+  }
+  .theme-toggle {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 50%;
+    background: var(--segment-bg);
+    cursor: pointer;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s, transform 0.2s;
+  }
+  .theme-toggle:hover { transform: scale(1.08); }
+  h1 { margin: 0 0 8px; color: var(--heading); font-size: 28px; }
+  .subtitle { color: var(--subtitle); margin: 0 0 28px; font-size: 14px; }
+  .units {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    background: var(--segment-bg);
+    padding: 4px;
+    border-radius: 10px;
+  }
+  .units button {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    background: transparent;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--segment-text);
+    transition: all 0.2s;
+  }
+  .units button.active {
+    background: var(--segment-active-bg);
+    color: var(--segment-active-text);
+    box-shadow: var(--segment-shadow);
+  }
+  label { display: block; margin: 16px 0 6px; color: var(--label); font-size: 14px; font-weight: 500; }
+  input {
+    width: 100%;
+    padding: 12px 14px;
+    border: 2px solid var(--input-border);
+    background: var(--input-bg);
+    color: var(--input-text);
+    border-radius: 10px;
+    font-size: 16px;
+    transition: border-color 0.2s, background 0.2s, color 0.2s;
+  }
+  input:focus { outline: none; border-color: #667eea; }
+  .calc-btn {
+    width: 100%;
+    margin-top: 24px;
+    padding: 14px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+  .calc-btn:hover { transform: translateY(-1px); }
+  .calc-btn:active { transform: translateY(0); }
+  .result {
+    margin-top: 24px;
+    padding: 20px;
+    border-radius: 12px;
+    text-align: center;
+    display: none;
+  }
+  .result.show { display: block; }
+  .bmi-value { font-size: 42px; font-weight: 700; margin: 4px 0; }
+  .bmi-category { font-size: 16px; font-weight: 500; }
+  .underweight { background: var(--underweight-bg); color: var(--underweight-fg); }
+  .normal      { background: var(--normal-bg);      color: var(--normal-fg); }
+  .overweight  { background: var(--overweight-bg);  color: var(--overweight-fg); }
+  .obese       { background: var(--obese-bg);       color: var(--obese-fg); }
+  .error { color: #ff6b6b; font-size: 14px; margin-top: 12px; text-align: center; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" aria-label="Toggle dark mode">🌙</button>
+    <h1>BMI Calculator</h1>
+    <p class="subtitle">Calculate your Body Mass Index</p>
+
+    <div class="units">
+      <button id="metricBtn" class="active" onclick="setUnits('metric')">Metric</button>
+      <button id="imperialBtn" onclick="setUnits('imperial')">Imperial</button>
+    </div>
+
+    <label id="heightLabel">Height (cm)</label>
+    <input type="number" id="height" placeholder="e.g. 175" step="any">
+
+    <label id="weightLabel">Weight (kg)</label>
+    <input type="number" id="weight" placeholder="e.g. 70" step="any">
+
+    <button class="calc-btn" onclick="calculate()">Calculate BMI</button>
+
+    <div id="result" class="result">
+      <div class="bmi-value" id="bmiValue">—</div>
+      <div class="bmi-category" id="bmiCategory">—</div>
+    </div>
+    <div id="error" class="error"></div>
+  </div>
+
+<script>
+  let units = 'metric';
+
+  function toggleTheme() {
+    const isDark = document.body.classList.toggle('dark');
+    document.getElementById('themeToggle').textContent = isDark ? '☀️' : '🌙';
+    localStorage.setItem('bmi-theme', isDark ? 'dark' : 'light');
+  }
+
+  (function initTheme() {
+    const saved = localStorage.getItem('bmi-theme');
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (saved === 'dark' || (!saved && prefersDark)) {
+      document.body.classList.add('dark');
+      document.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('themeToggle').textContent = '☀️';
+      });
+    }
+  })();
+
+  function setUnits(u) {
+    units = u;
+    document.getElementById('metricBtn').classList.toggle('active', u === 'metric');
+    document.getElementById('imperialBtn').classList.toggle('active', u === 'imperial');
+    if (u === 'metric') {
+      document.getElementById('heightLabel').textContent = 'Height (cm)';
+      document.getElementById('weightLabel').textContent = 'Weight (kg)';
+      document.getElementById('height').placeholder = 'e.g. 175';
+      document.getElementById('weight').placeholder = 'e.g. 70';
+    } else {
+      document.getElementById('heightLabel').textContent = 'Height (inches)';
+      document.getElementById('weightLabel').textContent = 'Weight (lbs)';
+      document.getElementById('height').placeholder = 'e.g. 69';
+      document.getElementById('weight').placeholder = 'e.g. 154';
+    }
+    document.getElementById('result').classList.remove('show');
+    document.getElementById('error').textContent = '';
+  }
+
+  function calculate() {
+    const h = parseFloat(document.getElementById('height').value);
+    const w = parseFloat(document.getElementById('weight').value);
+    const errEl = document.getElementById('error');
+    const resEl = document.getElementById('result');
+
+    errEl.textContent = '';
+    resEl.classList.remove('show');
+
+    if (!h || !w || h <= 0 || w <= 0) {
+      errEl.textContent = 'Please enter valid height and weight.';
+      return;
+    }
+
+    let bmi;
+    if (units === 'metric') {
+      const heightM = h / 100;
+      bmi = w / (heightM * heightM);
+    } else {
+      bmi = (w / (h * h)) * 703;
+    }
+
+    let category, cls;
+    if (bmi < 18.5) { category = 'Underweight'; cls = 'underweight'; }
+    else if (bmi < 25) { category = 'Normal weight'; cls = 'normal'; }
+    else if (bmi < 30) { category = 'Overweight'; cls = 'overweight'; }
+    else { category = 'Obese'; cls = 'obese'; }
+
+    resEl.className = 'result show ' + cls;
+    document.getElementById('bmiValue').textContent = bmi.toFixed(1);
+    document.getElementById('bmiCategory').textContent = category;
+  }
+</script>
+</body>
+</html>
